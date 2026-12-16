@@ -100,6 +100,8 @@ class Bot:
             return []
         wk = SCHED[k]
         E = state.equity
+        if E <= 0:
+            return []
         cash = state.cash
         min_notional = int(state.hello["fees"]["min_notional_quote_units"])
         orders = []
@@ -168,7 +170,10 @@ class Bot:
                 psi, ref, fc = self.pending_buy.pop(s)
                 self.entry_si[s] = psi
                 self.entry_ref[s] = ref
-                self.peak[s] = self.closes[s][seq]
+                # Peak starts at the higher of the decision close and the
+                # first close after the fill, so the trailing stop is never
+                # armed below the entry reference.
+                self.peak[s] = max(self.closes[s][seq], ref)
                 if fc:
                     self.forced.add(s)
             elif s not in state.positions:
